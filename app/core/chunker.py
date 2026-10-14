@@ -1,14 +1,31 @@
+# def split_long_sentence(sentence, count_tokens, max_tokens):
+#     words = sentence.split()
+#     pieces = []
+#     current = []
+#     for word in words:
+#         trial = " ".join(current + [word])
+#         if current and count_tokens(trial) > max_tokens:
+#             pieces.append(" ".join(current))
+#             current = [word]
+#         else:
+#             current.append(word)
+#     if current:
+#         pieces.append(" ".join(current))
+#     return pieces
+
+
 def split_long_sentence(sentence, count_tokens, max_tokens):
-    words = sentence.split()
     pieces = []
     current = []
-    for word in words:
-        trial = " ".join(current + [word])
-        if current and count_tokens(trial) > max_tokens:
+    current_tokens = 0
+    for word in sentence.split():
+        n = count_tokens(word)
+        if current and current_tokens + n > max_tokens:
             pieces.append(" ".join(current))
-            current = [word]
-        else:
-            current.append(word)
+            current = []
+            current_tokens = 0
+        current.append(word)
+        current_tokens += n
     if current:
         pieces.append(" ".join(current))
     return pieces
