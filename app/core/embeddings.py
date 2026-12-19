@@ -10,7 +10,9 @@ import numpy as np
 from numpy.typing import NDArray
 
 EMBEDDING_DIM = 384
+MODEL_NAME = "BAAI/bge-small-en-v1.5"
 QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
+UNIT_TOLERANCE = 1e-3
 
 FloatMatrix = NDArray[np.float32]
 FloatVector = NDArray[np.float32]
@@ -67,17 +69,25 @@ def top_k(
     """Return the k best (row_index, score) pairs, best first.
 
     Assumes unit-length vectors, so the dot product equals cosine similarity.
+    Equal scores are ordered by row index. If a tie straddles the k-th place,
+    which tied row gets cut is not defined.
     """
     if k <= 0:
         raise ValueError("k must be positive")
+    if embeddings.ndim != 2:
+        raise ValueError(f"embeddings must be 2-D, got {embeddings.ndim}-D")
     if query.shape != (embeddings.shape[1],):
         raise ValueError(
             f"query shape {query.shape} does not match dimension {embeddings.shape[1]}"
         )
+    if abs(float(np.linalg.norm(query)) - 1.0) > UNIT_TOLERANCE:
+        raise ValueError("query must have unit length; normalise it first")
+
     scores = embeddings @ query
     if scores.size == 0:
         return []
     k = min(k, scores.shape[0])
     best = np.argpartition(-scores, k - 1)[:k]
-    best = best[np.argsort(-scores[best])]
+    order = np.lexsort((best, -scores[best]))
+    best = best[order]
     return [(int(row), float(scores[row])) for row in best]

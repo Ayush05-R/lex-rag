@@ -22,6 +22,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from app.core.embeddings import (
+    MODEL_NAME,
     add_query_prefix,
     is_normalized,
     normalize_rows,
@@ -33,11 +34,10 @@ if TYPE_CHECKING:
     from sentence_transformers import SentenceTransformer
 
 PROCESSED_DIR = Path("data/processed")
-MODEL_NAME = "BAAI/bge-small-en-v1.5"
 SPLITS = ("train", "dev", "test")
 DEFAULT_K = 5
 PREVIEW_CHARS = 300
-SELF_CHECK_SAMPLES = 5
+SELF_CHECK_SAMPLES = 50
 SELF_CHECK_MIN_SCORE = 0.99
 SEED = 42
 
@@ -134,32 +134,43 @@ def self_retrieval_check(
     ids: list[str],
     split: str,
 ) -> bool:
-    """Re-embed a few stored chunks; each must find itself as the #1 hit.
+    """Re-embed random stored chunks; each must find itself as the #1 hit.
 
     This is the alignment test: row i of the .npy must belong to ids[i].
+    A FAIL line with a score near 1.0 means two chunks have identical text
+    (a duplicate), not a misalignment. A FAIL with a low score is a real problem.
     """
     rng = random.Random(SEED)
-    sample_rows = sorted(rng.sample(range(len(ids)), SELF_CHECK_SAMPLES))
+    sample_size = min(SELF_CHECK_SAMPLES, len(ids))
+    sample_rows = sorted(rng.sample(range(len(ids)), sample_size))
     chunks = load_chunks(split, {ids[row] for row in sample_rows})
     texts = [chunks[ids[row]]["text"] for row in sample_rows]
     vectors = encode(model, texts)
 
     print("Self-retrieval check (each chunk should find itself):")
-    all_passed = True
-    for row, vector in zip(sample_rows, vectors):
+    failures = 0
+    for row, vector in zip(sample_rows, vectors, strict=True):
         best_row, best_score = top_k(embeddings, vector, 1)[0]
-        passed = best_row == row and best_score >= SELF_CHECK_MIN_SCORE
-        all_passed = all_passed and passed
-        status = "ok  " if passed else "FAIL"
-        print(f"  {status} row {row}: best row {best_row}, score {best_score:.4f}")
-    return all_passed
+        if best_row != row or best_score < SELF_CHECK_MIN_SCORE:
+            failures += 1
+            print(f"  FAIL row {row}: best row {best_row}, score {best_score:.4f}")
+    print(f"  {sample_size - failures}/{sample_size} ok")
+    return failures == 0
+
+
+def positive_int(value: str) -> int:
+    """argparse type: a whole number greater than zero."""
+    number = int(value)
+    if number <= 0:
+        raise argparse.ArgumentTypeError("must be a positive whole number")
+    return number
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Phase 4 retrieval sanity check")
     parser.add_argument("question", nargs="?", help="your own question (optional)")
     parser.add_argument("--split", choices=SPLITS, default="train")
-    parser.add_argument("--k", type=int, default=DEFAULT_K)
+    parser.add_argument("--k", type=positive_int, default=DEFAULT_K)
     return parser.parse_args()
 
 
@@ -184,7 +195,7 @@ def main() -> int:
     chunks = load_chunks(args.split, wanted)
 
     summary: list[tuple[str, float, int]] = []
-    for question, hits in zip(questions, all_hits):
+    for question, hits in zip(questions, all_hits, strict=True):
         print(f"\n=== {question}")
         doc_ids: set[Any] = set()
         for rank, (row, score) in enumerate(hits, start=1):

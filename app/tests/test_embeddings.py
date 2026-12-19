@@ -110,9 +110,21 @@ def test_top_k_larger_than_corpus_returns_everything_sorted() -> None:
     assert [score for _, score in hits] == pytest.approx([1.0, 0.6, 0.0, -1.0])
 
 
+def test_top_k_k_equals_one_returns_single_best() -> None:
+    hits = top_k(make_vectors(), QUERY, 1)
+    assert [row for row, _ in hits] == [0]
+    assert hits[0][1] == pytest.approx(1.0)
+
+
 def test_top_k_rejects_non_positive_k() -> None:
     with pytest.raises(ValueError, match="positive"):
         top_k(make_vectors(), QUERY, 0)
+
+
+def test_top_k_rejects_non_2d_embeddings() -> None:
+    flat = np.zeros(5, dtype=np.float32)
+    with pytest.raises(ValueError, match="2-D"):
+        top_k(flat, flat, 1)
 
 
 def test_top_k_rejects_wrong_query_shape() -> None:
@@ -120,9 +132,28 @@ def test_top_k_rejects_wrong_query_shape() -> None:
         top_k(make_vectors(), np.array([1.0, 0.0, 0.0], dtype=np.float32), 1)
 
 
+def test_top_k_rejects_non_unit_query() -> None:
+    # [3, 4] has length 5, not 1, so the dot product would not be a cosine.
+    with pytest.raises(ValueError, match="unit"):
+        top_k(make_vectors(), np.array([3.0, 4.0], dtype=np.float32), 1)
+
+
 def test_top_k_empty_corpus_returns_empty_list() -> None:
     empty = np.zeros((0, 2), dtype=np.float32)
     assert top_k(empty, QUERY, 3) == []
+
+
+def test_top_k_ties_come_back_in_row_order() -> None:
+    # 30 winners that all score exactly 1.0, hidden among 200 rows that score 0.0.
+    # argpartition scrambles the winners, so only the tie rule can put them in order.
+    rng = np.random.default_rng(1)
+    rows = np.tile(np.array([[0.0, 1.0]], dtype=np.float32), (230, 1))
+    winners = np.sort(rng.choice(230, size=30, replace=False))
+    rows[winners] = [1.0, 0.0]
+
+    hits = top_k(rows, QUERY, 30)
+
+    assert [row for row, _ in hits] == winners.tolist()
 
 
 def test_top_k_matches_a_full_sort_on_random_data() -> None:
@@ -130,6 +161,7 @@ def test_top_k_matches_a_full_sort_on_random_data() -> None:
     rng = np.random.default_rng(0)
     embeddings = rng.normal(size=(200, 8)).astype(np.float32)
     query = rng.normal(size=8).astype(np.float32)
+    query /= np.linalg.norm(query)  # top_k now insists on a unit-length query
 
     expected = np.argsort(-(embeddings @ query))[:10].tolist()
     actual = [row for row, _ in top_k(embeddings, query, 10)]

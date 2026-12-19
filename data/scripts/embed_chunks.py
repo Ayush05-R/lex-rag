@@ -14,7 +14,8 @@ import numpy as np
 import torch
 from sentence_transformers import SentenceTransformer
 
-MODEL_NAME = "BAAI/bge-small-en-v1.5"
+from app.core.embeddings import MODEL_NAME
+
 PROC = Path("data/processed")
 VALID_SPLITS = ("train", "dev", "test")
 EMBED_DIM = 384

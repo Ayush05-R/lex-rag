@@ -1,6 +1,6 @@
 import re
 from collections import Counter
-from functools import lru_cache
+from functools import cache
 
 from wordfreq import zipf_frequency
 
@@ -73,7 +73,7 @@ def _tier(candidate: str, vocab: frozenset[str]) -> tuple[int, float]:
     return 0, 0.0
 
 
-@lru_cache(maxsize=None)
+@cache
 def _resolve(rest: str, vocab: frozenset[str]) -> tuple[str, str] | None:
     scored = []
     for prefix in PREFIXES:
