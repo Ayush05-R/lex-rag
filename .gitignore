@@ -54,6 +54,7 @@ embeddings/
 vector_store/
 chroma_db/
 *.db-journal
+.npy
 
 # ── Jupyter (if you use notebooks for experimentation) ──
 .ipynb_checkpoints/

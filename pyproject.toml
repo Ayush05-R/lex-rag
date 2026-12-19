@@ -12,8 +12,11 @@ dependencies = [
     "pgvector>=0.5.0",
     "psycopg2-binary>=2.9.13",
     "pydantic-settings>=2.15.0",
+    "sentence-transformers>=6.3.0",
     "sqlalchemy>=2.0.54",
+    "torch>=2.16",
     "transformers>=5.19.0",
+    "wordfreq>=3.1.1",
 ]
 
 [dependency-groups]
@@ -25,3 +28,11 @@ dev = [
     "ruff>=0.16.8",
     "seaborn>=0.13.2",
 ]
+
+[[tool.uv.index]]
+name = "pytorch-cu132"
+url = "https://download.pytorch.org/whl/cu132"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu132" }]

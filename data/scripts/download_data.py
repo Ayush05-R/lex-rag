@@ -1,5 +1,6 @@
-from datasets import load_dataset  # To load the dataset
 from pathlib import Path  # To handle file paths
+
+from datasets import load_dataset  # To load the dataset
 
 RAW_DIR = (
     Path(__file__).resolve().parents[1] / "raw"
