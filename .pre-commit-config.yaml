@@ -1,0 +1,38 @@
+# Runs automatically on every `git commit` once you have run:
+#     uv run pre-commit install
+# Run on every file by hand with:
+#     uv run pre-commit run --all-files
+
+# Never touch raw/processed data (huge, git-ignored, license-restricted) or the lockfile.
+exclude: ^(data/raw/|data/processed/|uv\.lock$)
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0 # bump later with: uv run pre-commit autoupdate
+    hooks:
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-toml
+      - id: check-merge-conflict
+      # Safety net for the dataset licence rule: blocks accidentally staging
+      # big files such as embeddings_*.npy or the raw CSVs (limit: 1000 KB).
+      - id: check-added-large-files
+        args: [--maxkb=1000]
+
+  # Ruff runs through uv so the version is always the one pinned in uv.lock.
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: uv run ruff check --fix --exit-non-zero-on-fix
+        language: system
+        types_or: [python, pyi]
+        require_serial: true
+      - id: ruff-format
+        name: ruff format
+        entry: uv run ruff format
+        language: system
+        types_or: [python, pyi]
+        require_serial: true
