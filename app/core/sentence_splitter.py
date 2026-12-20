@@ -13,7 +13,7 @@ def is_fake_ending(word: str) -> bool:
         return True
     if w.isdigit() and len(w) <= 2:
         return True
-    return False
+    return bool(w.isdigit() and len(w) <= 2)
 
 
 def split_sentences(text: str) -> list[str]:

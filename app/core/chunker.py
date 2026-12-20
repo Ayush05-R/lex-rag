@@ -51,7 +51,7 @@ def chunk_sentences(
     current = []
     current_tokens = 0
     for unit in units:
-        text, n = unit
+        _text, n = unit
         if current and current_tokens + n > target_tokens:
             chunks.append(" ".join(t for t, _ in current))
             carry = current[-overlap_sentences:] if overlap_sentences > 0 else []
