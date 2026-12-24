@@ -14,6 +14,11 @@ from app.core.number_repair import decode_token
         ("numberdoubt", "no doubt"),
         ("numberguilty", "not guilty"),
         ("cannumber", "cannot"),
+        ("numbermal", "normal"),
+        ("knumberledge", "knowledge"),
+        ("numberember", "november"),
+        ("numbersuch", "no such"),
+        ("numbermore", "no more"),
     ],
 )
 def test_decode_token(token, expected):

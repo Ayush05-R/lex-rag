@@ -3,10 +3,13 @@ from functools import cache
 
 from wordfreq import zipf_frequency
 
-CANDIDATES = ("no", "not", "non")
+CANDIDATES = tuple("no" + extra for extra in ("", "m", "n", "r", "t", "u", "v", "w"))
 
 # Hand-checked answers only.
-OVERRIDES = {}
+OVERRIDES = {"numberone": "no one", "numberguilty": "not guilty"}
+
+STRONG_ZIPF = 3.0  # a clearly real single word
+SPLIT_ZIPF = 3.5  # second half must be a common word
 
 # Two or more real words fit, so leave these unchanged.
 AMBIGUOUS = {"numbere"}
@@ -21,9 +24,6 @@ REAL_WORDS = {
     "renumbered",
     "renumbering",
 }
-
-# Second word -> first word, for two glued words.
-SPLIT_WORDS = {"doubt": "no", "guilty": "not"}
 
 AUX_VERBS = {
     "is",
@@ -59,33 +59,33 @@ NEXT_WORD = re.compile(r"\s*(\w+)")
 @cache
 def decode_token(token: str) -> str:
     """Repair a number-corrupted token."""
-    lower_token = token.lower()
+    lower = token.lower()
 
-    if lower_token in REAL_WORDS or lower_token in AMBIGUOUS:
+    if lower in REAL_WORDS or lower in AMBIGUOUS:
         return token
 
-    if lower_token in OVERRIDES:
-        repaired = OVERRIDES[lower_token]
-        return repaired.capitalize() if token[0].isupper() else repaired
+    repaired = OVERRIDES.get(lower)
 
-    valid_candidates = []
-    for candidate in CANDIDATES:
-        repaired = lower_token.replace("number", candidate)
-        if repaired != lower_token:
-            score = zipf_frequency(repaired, "en")
-            if score > ZIPF_THRESHOLD:
-                valid_candidates.append((score, repaired))
+    if repaired is None:
+        options = [lower.replace("number", c) for c in CANDIDATES]
+        best = max(options, key=lambda word: zipf_frequency(word, "en"))
+        score = zipf_frequency(best, "en")
+        rest = lower.removeprefix("number")
 
-    if valid_candidates:
-        repaired = max(valid_candidates, key=lambda item: item[0])[1]
-        return repaired.capitalize() if token[0].isupper() else repaired
+        if score >= STRONG_ZIPF:
+            repaired = best
+        elif (
+            rest != lower
+            and len(rest) >= 4
+            and zipf_frequency(rest, "en") >= SPLIT_ZIPF
+        ):
+            repaired = f"no {rest}"
+        elif score > ZIPF_THRESHOLD:
+            repaired = best
+        else:
+            return token
 
-    second = lower_token.removeprefix("number")
-    if second != lower_token and second in SPLIT_WORDS:
-        result = f"{SPLIT_WORDS[second]} {second}"
-        return result.capitalize() if token[0].isupper() else result
-
-    return token
+    return repaired.capitalize() if token[0].isupper() else repaired
 
 
 def decide_standalone(prev_word: str, next_word: str) -> str:
