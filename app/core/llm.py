@@ -7,7 +7,7 @@ from app.core.config import settings
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 OPENROUTER_MODELS = [
     "google/gemma-4-26b-a4b-it:free",
-    "google/gemma-4-31b-it:free",
+    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
 ]
 OLLAMA_URL = "http://localhost:11434/api/generate"
 
