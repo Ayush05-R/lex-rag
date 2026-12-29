@@ -9,6 +9,8 @@ class Settings(BaseSettings):
     POSTGRES_DB: str
     POSTGRES_HOST: str = "localhost"
     POSTGRES_PORT: int = 5432
+    OPENROUTER_API_KEY: str = ""
+    LOCAL_LLM_MODEL: str = "qwen2.5:3b"
 
 
 settings = Settings()
